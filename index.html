@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clicky Clippy</title>
+<style>
+  :root {
+    --navy:   #14152a;
+    --navy2:  #1c1e3a;
+    --panel:  #1b1d38;
+    --row:    #181a32;
+    --cream:  #f0e6c8;
+    --cream2: #cfc6aa;
+    --red:    #f0533c;
+    --orange: #f0a03c;
+    --green:  #8fdca0;
+    --line:   rgba(240,230,200,0.09);
+    --faint:  rgba(240,230,200,0.5);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 12.5px/1.4 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    color: var(--cream);
+    background: var(--navy);
+    display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* splash */
+  #splash { position: fixed; inset: 0; z-index: 50; background: var(--navy);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+  #splash img { max-width: 92%; max-height: 80%; border-radius: 8px; }
+  #splash .hint { margin-top: 14px; color: var(--orange); letter-spacing: 2px; text-transform: uppercase; font-size: 12px; }
+
+  /* header / toolbar */
+  header { display: flex; align-items: center; gap: 12px; padding: 8px 12px;
+    border-bottom: 1px solid var(--line); background: #10111f; }
+  header .banner { height: 34px; width: auto; }
+  header .spacer { flex: 1; }
+  .ctl { display: flex; align-items: center; gap: 6px; }
+  .ctl label { color: var(--faint); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  select, input[type=search] { background: var(--navy2); color: var(--cream); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 8px; font: inherit; }
+  input[type=search] { width: 200px; }
+  .btn { background: var(--navy2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 11px; }
+  .btn.on { background: var(--green); color: #10210f; border-color: var(--green); font-weight: 600; }
+  #stop { border-color: rgba(240,83,60,0.5); }
+  #trackname { color: var(--green); font-weight: 600; }
+  body.notrack #trackname { color: var(--red); }
+  #tempo { color: var(--orange); font-variant-numeric: tabular-nums; }
+
+  .wrap { flex: 1; display: flex; min-height: 0; }
+  #rail { width: 152px; flex: none; border-right: 1px solid var(--line); padding: 8px 7px;
+    display: flex; flex-direction: column; gap: 2px; background: #11121f; overflow-y: auto; }
+  #railcats { display: flex; flex-direction: column; gap: 2px; }
+  .railhead { color: var(--faint); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; padding: 6px 8px 3px; }
+  .railgroup { display: flex; align-items: center; gap: 6px; width: 100%; background: transparent; border: none;
+    text-align: left; padding: 8px 8px 4px; color: var(--faint); font-size: 10px; letter-spacing: 1.3px;
+    text-transform: uppercase; cursor: pointer; }
+  .railgroup:hover { color: var(--cream2); }
+  .railgroup .tri { font-size: 9px; width: 10px; display: inline-block; color: var(--cream2); }
+  .catbtn { display: flex; justify-content: space-between; align-items: center; background: transparent;
+    border: 1px solid transparent; border-radius: 6px; padding: 7px 9px; text-align: left; color: var(--cream2); }
+  .catbtn:hover { background: var(--navy2); }
+  .catbtn.on { background: var(--navy2); border-color: var(--line); color: var(--cream); }
+  .catbtn .count { color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .catbtn.on .count { color: var(--orange); }
+  #drop { margin-top: auto; border: 1px dashed rgba(240,230,200,0.25); border-radius: 8px;
+    padding: 12px 8px; text-align: center; color: var(--faint); font-size: 11px; cursor: default; }
+  #drop b { display: block; color: var(--cream2); font-size: 12px; margin-bottom: 3px; }
+  #drop.hot { border-color: var(--green); background: rgba(143,220,160,0.08); color: var(--green); }
+
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+  .listhead { display: grid; grid-template-columns: 28px 200px 1fr 120px 56px 30px 62px;
+    align-items: center; gap: 12px; padding: 7px 14px; border-bottom: 1px solid var(--line);
+    color: var(--faint); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; background: #13142600; }
+  #list { flex: 1; overflow-y: auto; }
+  .row { display: grid; grid-template-columns: 28px 200px 1fr 120px 56px 30px 62px;
+    align-items: center; gap: 12px; padding: 6px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .row:hover { background: var(--row); }
+  .row.playing { background: rgba(240,83,60,0.09); box-shadow: inset 3px 0 0 var(--red); }
+  .star { background: none; border: none; font-size: 15px; line-height: 1; color: var(--faint); padding: 0; justify-self: start; }
+  .star.on { color: var(--orange); }
+  canvas.strip { width: 200px; height: 30px; display: block; background: #0d0e20; border: 1px solid var(--line); border-radius: 4px; }
+  .rname { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rtags { color: var(--faint); font-size: 11px; text-transform: capitalize; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rbars { color: var(--faint); font-variant-numeric: tabular-nums; font-size: 11px; }
+  .place { background: var(--red); border: none; color: #fff; border-radius: 6px; padding: 5px 0; font-size: 12px; font-weight: 600; width: 100%; }
+  .place:hover { filter: brightness(1.08); }
+  .addarr { background: var(--navy2); border: 1px solid var(--line); color: var(--cream2); border-radius: 6px; padding: 4px 0; font-size: 14px; line-height: 1; width: 100%; }
+  .addarr:hover { border-color: var(--green); color: var(--green); }
+  .empty { color: var(--faint); padding: 40px; text-align: center; }
+
+  /* arrangement tray */
+  #arrtray { border-top: 1px solid var(--line); background: #11121f; padding: 8px 14px; display: none; }
+  #arrtray.show { display: block; }
+  .arrhead { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+  .arrhead b { font-size: 12px; letter-spacing: .5px; }
+  .arrhead .sp { flex: 1; }
+  #arrbars { color: var(--orange); font-size: 11px; font-variant-numeric: tabular-nums; }
+  #arrtl { width: 100%; height: 46px; display: block; background: #0d0e20; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; cursor: pointer; }
+  #arrchips { display: flex; gap: 7px; flex-wrap: wrap; }
+  .chip { display: flex; align-items: center; gap: 6px; background: var(--navy2); border: 1px solid var(--line);
+    border-radius: 7px; padding: 4px 6px 4px 9px; font-size: 12px; cursor: grab; }
+  .chip.dragover { border-color: var(--green); }
+  .chip .nm { max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip .rep { display: flex; align-items: center; gap: 2px; color: var(--faint); }
+  .chip .rep button { background: #0e0f22; border: 1px solid var(--line); color: var(--cream2); border-radius: 4px; width: 18px; height: 18px; line-height: 1; padding: 0; font-size: 12px; }
+  .chip .rep span { min-width: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+  .chip .del { background: none; border: none; color: var(--faint); font-size: 14px; padding: 0 2px; }
+  .chip .del:hover { color: var(--red); }
+
+  footer { display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 14px; border-top: 1px solid var(--line); background: #10111f; font-size: 11.5px; }
+  footer .ef { font-weight: 700; font-style: italic; }
+  footer .ver { color: var(--faint); }
+  #status { color: var(--cream2); }
+
+  /* settings modal */
+  #settingsbtn { font-size: 15px; line-height: 1; }
+  .modal { position: fixed; inset: 0; z-index: 40; background: rgba(8,9,18,0.72); display: none; align-items: center; justify-content: center; }
+  .modal.show { display: flex; }
+  .sheet { width: 560px; max-width: 92vw; max-height: 86vh; overflow-y: auto; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 0; }
+  .sheethead { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px;
+    border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  .sheethead b { font-size: 15px; }
+  .sheethead .x { background: none; border: none; color: var(--faint); font-size: 20px; }
+  .sheethead .x:hover { color: var(--cream); }
+  .sect { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .sect h4 { margin: 0 0 10px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--orange); }
+  .prow { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+  .prow label { color: var(--cream2); }
+  .libs { display: flex; flex-direction: column; gap: 6px; }
+  .librow { display: flex; align-items: center; justify-content: space-between; background: var(--navy2);
+    border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; }
+  .librow .lmeta { color: var(--faint); font-size: 11px; }
+  .libacts { display: flex; gap: 6px; }
+  .librow button { background: none; border: 1px solid rgba(240,83,60,0.5); color: var(--red); border-radius: 6px; padding: 3px 9px; font-size: 11px; }
+  .librow button.ghost { border-color: var(--line); color: var(--cream2); }
+  .librow button.ghost:hover { border-color: var(--cream2); }
+  .renameinp { background: var(--navy2); color: var(--cream); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: inherit; width: 200px; }
+  .hint3 { color: var(--faint); font-size: 11px; margin: 8px 0 0; }
+  .help { font-size: 12px; color: var(--cream2); line-height: 1.55; }
+  .help b { color: var(--cream); }
+  .help p { margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<div id="splash">
+  <img src="assets/ClickyClippySplash.jpg" alt="Clicky Clippy by EventField Audio">
+  <div class="hint">click to start</div>
+</div>
+
+<header>
+  <img class="banner" src="assets/banner.png" alt="Clicky Clippy">
+  <div class="ctl"><label>Track</label><span id="trackname">No track</span></div>
+  <div class="ctl"><label>Tempo</label><span id="tempo">-- BPM</span></div>
+  <div class="spacer"></div>
+  <input id="search" type="search" placeholder="Search patterns...">
+  <div class="ctl"><label>Kit</label><select id="map"></select></div>
+  <div class="ctl"><label>Key</label><select id="key"></select></div>
+  <button class="btn" id="loop">Loop</button>
+  <button class="btn" id="stop">Stop</button>
+  <button class="btn" id="settingsbtn" title="Settings">&#9881;</button>
+</header>
+
+<div id="settings" class="modal">
+  <div class="sheet">
+    <div class="sheethead"><b>Settings</b><button class="x" id="settingsclose">&times;</button></div>
+    <div class="sect">
+      <h4>Defaults</h4>
+      <div class="prow"><label>Default kit</label><select id="set-kit"></select></div>
+      <div class="prow"><label>Default key</label><select id="set-key"></select></div>
+      <div class="prow"><label>Loop on by default</label><input type="checkbox" id="set-loop"></div>
+      <div class="prow"><label>Snap placement to the bar</label><input type="checkbox" id="set-snap"></div>
+    </div>
+    <div class="sect">
+      <h4>Your MIDI libraries</h4>
+      <div id="set-libs" class="libs"></div>
+      <p class="hint3">Drag a MIDI folder onto "+ Add MIDI folder" in the sidebar to add one. Libraries are read and cached on your machine only.</p>
+    </div>
+    <div class="sect">
+      <h4>Where to find your drum MIDI</h4>
+      <div class="help">
+        <p>LUNA only lets Clicky Clippy read MIDI you drag in, so point it at the folder that holds the actual <b>.mid</b> files, then drop that folder on the sidebar.</p>
+        <p><b>Superior Drummer 3 / EZdrummer / EZX (Toontrack):</b> the MIDI is real files on disk, by default at <b>/Library/Application Support/EZdrummer/Midi</b>. The exact path is shown in SD3 &rsaquo; Settings &rsaquo; Libraries/Paths. Drag that Midi folder (or a subfolder) in.</p>
+        <p><b>Addictive Drums 2 (XLN):</b> the factory beats are a proprietary format, not .mid files, so they can't be read directly. Download your MIDIpaks as standard MIDI from your XLN Audio account, then drag that folder in.</p>
+        <p><b>GetGood Drums (GGD):</b> MIDI packs download as zips of .mid. Unzip and drag the folder here.</p>
+        <p><b>Other packs (Groove Monkee, BFD, etc.):</b> unzip the MIDI pack and drag its folder here.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <nav id="rail">
+    <div id="railcats"></div>
+    <div id="drop"><b>+ Add MIDI folder</b>Drag your own MIDI files or a folder here</div>
+  </nav>
+  <main>
+    <div class="listhead">
+      <span></span><span>Pattern</span><span>Name</span><span>Family</span><span>Len</span><span></span><span></span>
+    </div>
+    <div id="list"></div>
+    <div id="arrtray">
+      <div class="arrhead">
+        <b>Arrangement</b>
+        <span id="arrbars"></span>
+        <span class="sp"></span>
+        <button class="btn" id="arrplay">Play</button>
+        <button class="btn" id="arrclear">Clear</button>
+        <button class="place" id="arrplace" style="width:auto;padding:5px 12px;">Place arrangement</button>
+      </div>
+      <canvas id="arrtl"></canvas>
+      <div id="arrchips"></div>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <span id="status">Loading...</span>
+  <span><span class="ef">EventField Audio</span> &nbsp; <span class="ver">Clicky Clippy 0.1.0</span></span>
+</footer>
+
+<script src="vendor/luna.global.js"></script>
+<script src="logic.js"></script>
+<script src="importer.js"></script>
+<script src="packs-ts.js"></script>
+<script src="packs-generated.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "clicky_clippy_luna",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Clicky Clippy, a visual MIDI pattern library for LUNA, built with @uaudio/luna-builder-sdk"
+}

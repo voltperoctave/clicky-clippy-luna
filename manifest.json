@@ -1,0 +1,18 @@
+{
+    "package_name": "Clicky Clippy",
+    "id": "com.eventfieldaudio.clickyclippy.luna",
+    "title": "Clicky Clippy",
+    "version": "0.1.0",
+    "manufacturer": "EventField Audio",
+    "description": "A visual MIDI pattern library for LUNA. Click to audition at song tempo through the selected track, then place the pattern.",
+    "sdk_version": "0.2.1.31",
+    "min_luna_version": "3.1.1",
+    "engines": ["luna"],
+    "html": "index.html",
+    "icon": "assets/ClickyClippySplash.jpg",
+    "target": "window",
+    "floating": true,
+    "show_with_session": false,
+    "width": 1040,
+    "height": 680
+}
